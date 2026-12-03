@@ -1,0 +1,29 @@
+--- before/coin_pool.hpp
++++ after/coin_pool.hpp
+@@ -12,18 +12,20 @@
+     static_assert(Capacity > 0);
+     std::array<std::optional<Coin>, Capacity> slots_{};
+     std::size_t active_ = 0;
+-    std::size_t next_ = 0; // Политика: выдаём каждый слот только один раз.
+ public:
+     CoinPool() = default;
+     CoinPool(const CoinPool&) = delete;
+     CoinPool& operator=(const CoinPool&) = delete;
+ 
+     std::optional<std::size_t> create(int id, int value = 1) {
+-        if (next_ == Capacity) return std::nullopt;
+-        const auto slot = next_++;
+-        slots_[slot].emplace(id, value);
+-        ++active_;
+-        return slot;
++        for (std::size_t slot = 0; slot < Capacity; ++slot) {
++            if (!slots_[slot]) {
++                slots_[slot].emplace(id, value);
++                ++active_;
++                return slot;
++            }
++        }
++        return std::nullopt;
+     }
+ 
+     bool destroy(std::size_t slot) {

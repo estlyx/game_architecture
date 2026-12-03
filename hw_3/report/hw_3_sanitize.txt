@@ -1,0 +1,42 @@
+ASan + UBSan: bash build.sh sanitize
+Результат: сбой ASan при инициализации, код выхода 134.
+AddressSanitizer: CHECK failed: sanitizer_malloc_mac.inc:189 "((!asan_init_is_running)) != (0)" (0x0, 0x0) (tid=10741215)
+    <empty stack>
+
+build.sh: line 14: 59435 Abort trap: 6           "./build/$mode"
+
+UBSan отдельно:
+$ clang++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -g -O0 -fsanitize=undefined -fno-omit-frame-pointer -I src tests/checks.cpp -o build/ubsan
+$ ./build/ubsan
+PASS: initial lifetime counter
+PASS: empty pool
+PASS: distinct occupied slots
+PASS: overflow preserves existing objects
+PASS: values survive overflow
+PASS: destroy ends object lifetime
+PASS: empty slot and repeated destroy
+PASS: bounds checks
+PASS: reuse reconstructs a new coin
+PASS: neighbours unchanged after reuse
+PASS: pool destroys remaining objects
+PASS: 10000 create/destroy cycles, capacity 1
+ALL CHECKS PASSED
+
+Дополнительная проверка: пустая программа int main() { return 0; }
+$ clang++ -std=c++17 -g _local/hw_3/_service/asan_minimal.cpp -o _local/hw_3/_service/minimal_plain
+compile exit=0
+
+plain run exit=0
+
+$ clang++ -std=c++17 -g -fsanitize=address _local/hw_3/_service/asan_minimal.cpp -o _local/hw_3/_service/minimal_asan
+compile exit=0
+
+asan run exit=-6
+AddressSanitizer: CHECK failed: sanitizer_malloc_mac.inc:189 "((!asan_init_is_running)) != (0)" (0x0, 0x0) (tid=10774394)
+    <empty stack>
+
+
+$ clang++ -std=c++17 -g -fsanitize=undefined _local/hw_3/_service/asan_minimal.cpp -o _local/hw_3/_service/minimal_ubsan
+compile exit=0
+
+ubsan run exit=0
