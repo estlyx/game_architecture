@@ -1,0 +1,74 @@
+Ты помогаешь проверить учебный модуль C++17. Не меняй задачу ради успешного вывода.
+
+Сценарий: CoinPool<3>, создать id 1,2,3, попытаться создать 4 (должен быть отказ), удалить слот 1, затем создать id 99 со значением 5. После удаления active=2 и Coin::live=2, но create(99,5) возвращает nullopt. Слот 1 пуст.
+
+Сначала объясни причину отказа по коду. Затем предложи минимальную правку политики create и при необходимости удаление неиспользуемого поля. Сохрани API create/destroy/get, фиксированную ёмкость, RAII и поведение при переполнении. Не меняй main, тесты, счётчик live и Capacity. Не добавляй зависимости, ручной new/delete или динамическое хранилище для Coin.
+
+Отдельно укажи:
+1. Что меняется и почему.
+2. Сложность create/destroy/get именно этой реализации.
+3. Какие сценарии проверят исправление.
+4. Ограничения индексов слотов и заимствованных указателей.
+5. Какие утверждения о производительности нельзя сделать без измерений.
+
+Верни объяснение и изменённый метод с указанием удаляемого поля, либо небольшой diff. Не утверждай, что запускал мой код.
+
+--- coin.hpp ---
+#pragma once
+#include <iostream>
+
+// Объект игры. Пул отвечает за хранение и время жизни, монетка — за состояние.
+struct Coin {
+    inline static int live = 0;
+    int id;
+    int value;
+    explicit Coin(int id_, int value_ = 1) : id(id_), value(value_) { ++live; }
+    ~Coin() { --live; }
+    Coin(const Coin&) = delete;
+    Coin& operator=(const Coin&) = delete;
+};
+
+--- coin_pool.hpp ---
+#pragma once
+#include "coin.hpp"
+#include <array>
+#include <cstddef>
+#include <optional>
+
+// Учебный пул типизированных объектов, а не универсальный аллокатор байтов.
+// optional хранит Coin внутри слота: память есть до создания Coin.
+// Пул владеет монетками. Указатель get() — временное заимствование.
+template <std::size_t Capacity>
+class CoinPool {
+    static_assert(Capacity > 0);
+    std::array<std::optional<Coin>, Capacity> slots_{};
+    std::size_t active_ = 0;
+    std::size_t next_ = 0; // Политика: выдаём каждый слот только один раз.
+public:
+    CoinPool() = default;
+    CoinPool(const CoinPool&) = delete;
+    CoinPool& operator=(const CoinPool&) = delete;
+
+    std::optional<std::size_t> create(int id, int value = 1) {
+        if (next_ == Capacity) return std::nullopt;
+        const auto slot = next_++;
+        slots_[slot].emplace(id, value);
+        ++active_;
+        return slot;
+    }
+
+    bool destroy(std::size_t slot) {
+        if (slot >= Capacity || !slots_[slot]) return false;
+        slots_[slot].reset(); // Деструктор Coin. Хранилище слота остаётся у пула.
+        --active_;
+        return true;
+    }
+    Coin* get(std::size_t slot) {
+        if (slot >= Capacity || !slots_[slot]) return nullptr;
+        return &*slots_[slot];
+    }
+    std::size_t active() const { return active_; }
+    static constexpr std::size_t capacity() { return Capacity; }
+    // Завершение жизни пула автоматически разрушает все оставшиеся Coin.
+    // Индекс обозначает слот, а не вечную идентичность объекта! См. README.
+};

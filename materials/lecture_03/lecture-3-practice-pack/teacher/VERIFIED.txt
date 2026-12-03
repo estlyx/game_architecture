@@ -1,0 +1,33 @@
+Проверка 25.11.2026. Apple Clang 17, arm64, macOS.
+Команда: bash teacher/verify_pack.sh
+Исходная задача отвергнута итоговыми проверками; после эталона обычные и инструментированные проверки прошли.
+Скрипт не обращается к ИИ. Реальный ответ модели проверяется студентом на занятии.
+
+PASS: initial policy rejected by final checks
+PASS: initial lifetime counter
+PASS: empty pool
+PASS: distinct occupied slots
+PASS: overflow preserves existing objects
+PASS: values survive overflow
+PASS: destroy ends object lifetime
+PASS: empty slot and repeated destroy
+PASS: bounds checks
+PASS: reuse reconstructs a new coin
+PASS: neighbours unchanged after reuse
+PASS: pool destroys remaining objects
+PASS: 10000 create/destroy cycles, capacity 1
+ALL CHECKS PASSED
+PASS: initial lifetime counter
+PASS: empty pool
+PASS: distinct occupied slots
+PASS: overflow preserves existing objects
+PASS: values survive overflow
+PASS: destroy ends object lifetime
+PASS: empty slot and repeated destroy
+PASS: bounds checks
+PASS: reuse reconstructs a new coin
+PASS: neighbours unchanged after reuse
+PASS: pool destroys remaining objects
+PASS: 10000 create/destroy cycles, capacity 1
+ALL CHECKS PASSED
+PACK VERIFIED: initial failure and corrected behaviour confirmed
