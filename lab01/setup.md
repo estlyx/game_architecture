@@ -1,4 +1,4 @@
-# Настройка лабораторной 2
+# Настройка Godot для этапа 1.2 лабораторной работы № 1
 
 ## Подготовка
 
@@ -8,8 +8,8 @@
 
 ```sh
 brew install --cask godot
-unzip ~/Downloads/платформер-учебный-комплект.zip -d lab02
-godot --editor --path lab02/platformer-teaching-kit/godot/04_coin
+unzip ~/Downloads/платформер-учебный-комплект.zip -d lab01
+godot --editor --path lab01/platformer-teaching-kit/godot/04_coin
 ```
 
 В редакторе запускаю игру.
