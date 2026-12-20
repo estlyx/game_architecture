@@ -1,0 +1,48 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Практикум. ECS в Godot</title><style>*{box-sizing:border-box}
+body{margin:0;overflow-wrap:anywhere}
+img{max-width:100%;height:auto}
+.table,.diagram{overflow-x:auto}
+@media print{h1,h2{break-after:avoid}figure,img,tr{break-inside:avoid}.table,.diagram{overflow:visible}}
+
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 system-ui,sans-serif;color:#172d45;background:#f2f5f9}
+main{max-width:980px;margin:auto;background:white;padding:clamp(18px,4vw,48px)}
+header{border-top:8px solid #174578;padding-top:20px}
+h1,h2{color:#174578;line-height:1.2}
+h2{margin-top:38px}
+a{color:#174578}
+svg{width:100%;min-width:560px;background:#edf3f9;border-radius:8px;font:18px system-ui}
+.diagram{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+td,th{padding:10px;border-bottom:1px solid #cbd6e2;text-align:left;vertical-align:top}
+.note{background:#edf3f9;padding:16px;border-left:4px solid #174578}
+footer{margin-top:40px;color:#52677b}
+
+main img{display:block;width:min(100%,680px);margin:24px auto}
+code{font:0.91em/1.5 monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#edf3f9}
+.download{display:inline-block;background:#174578;color:white;border-radius:4px;padding:10px 18px;text-decoration:none}
+@media print{body{background:white}main{padding:0}pre,table{break-inside:avoid}}
+</style><main><header><small>НИУ ВШЭ · Архитектура компьютерных игр · Лекция 06</small><h1>Практикум. ECS в Godot</h1><p>Вторая пара · 80 минут · Godot 4 и GDScript · v1.1</p></header>
+<p>На знакомом платформере проследите, где хранятся данные монетки, кто решает, начислять ли очки, и как результат доходит до HUD.</p>
+<h2>1. Зафиксируйте поведение исходной версии · 15 минут</h2>
+<p>Импортируйте <code>checkpoints/01-object/project.godot</code> и запустите проект клавишей F5. Стрелки перемещают игрока, пробел запускает прыжок, P переключает паузу.</p>
+<p>Сделайте прогноз для первой монетки, если коснуться её сразу, дождаться трёх игровых секунд или провести эти секунды в паузе. Перезапускайте сцену перед каждым наблюдением. Сопоставьте поведение с <code>coin.gd</code>, <code>pickup_controller.gd</code> и <code>world.gd</code>.</p>
+<h2>2. Проследите границу между Godot и ECS · 25 минут</h2>
+<p>Импортируйте <code>checkpoints/02-ecs/project.godot</code> как отдельный проект. Найдите в <code>world.gd</code> мост от сигнала <code>Area2D.body_entered</code> к очереди идентификаторов. В <code>ecs/coin_world.gd</code> проследите шаг: движение → истечение срока → обработка контактов. Затем найдите синхронизацию представления, сигнал счёта и HUD.</p>
+<p>Цикл движения обходит ID в <code>velocities</code>. При выдаче скорости позиция уже существует, а удаление очищает оба словаря. Так обход соответствует выборке Position + Velocity. ID в этой модели не переиспользуются. В реализации с повторной выдачей ID отложенный контакт нужно проверять по поколению.<br>Запишите владельца каждого состояния: координат монетки, срока её жизни и общего счёта. Объясните, почему физический сигнал только добавляет ID в очередь и почему результат зависит от порядка систем.</p>
+<h2>3. Измените состав компонента · 10 минут</h2>
+<p>Во второй версии движется только вторая монетка. Предскажите результат и поменяйте в копии <code>world.gd</code> условие добавления <code>velocities</code> с <code>index == 1</code> на <code>index == 2</code>. Перезапустите проект. Третья монетка должна двигаться, вторая останется на месте. Верните исходный вариант перед автопроверкой.</p>
+<h2>4. Проверьте два инварианта · 15 минут</h2>
+<p>Запустите команды из корня распакованного архива. Подставьте путь к Godot вместо <code>godot</code>, если исполняемый файл отсутствует в PATH. В PowerShell используйте <code>&amp; $Godot</code>, где переменная содержит путь к exe.</p>
+<pre><code>godot --headless --path checkpoints/02-ecs --editor --import
+godot --headless --path checkpoints/02-ecs --script res://tests/verify.gd</code></pre>
+<p>Найдите сценарии для контакта ровно в момент истечения срока и для нескольких контактов с одним ID. Контакт может попасть в очередь раньше дедлайна. Решение принимается при обработке очереди, и при равенстве с дедлайном награды нет. Интеграционный тест подаёт сигнал Area2D и проверяет текст HUD. Он не имитирует физическое перекрытие тел. Сопоставьте ожидания с фактическим выводом. При сбое запуска разберите те же входные данные на бумаге и пометьте запуск как <code>NOT_RUN</code>.</p>
+<h2>5. Сравните стоимость одного обновления · 10 минут</h2>
+<p>Предскажите, изменится ли стоимость шага, если обрабатывать те же монетки через объекты, массив записей AoS или колонки Position и Velocity с выборкой по ID. Из корня архива запустите учебный замер в Godot, закрыв запущенную сцену:</p>
+<pre><code>godot --headless --path checkpoints/02-ecs --script res://tests/movement_benchmark.gd</code></pre>
+<p>Замер использует одну версию движка и один процесс, шаг 1/60 с, 5 000 объектов, 15 шагов прогрева и 31 пробу по 4 шага. Сравниваются только обновления движения. Смещение за шаг целое и заранее учитывает dt. AoS хранит пары в PackedVector2Array, а ECS использует заранее подготовленный список ID и целочисленные колонки. Это сравнение трёх конкретных реализаций со своим представлением данных, а не измерение чистого эффекта раскладки. Создание объектов, физика, рендеринг и синхронизация узлов вне замера. В каждой пробе проверяется сумма координат. Перепишите медиану и p95 в микросекундах на шаг. Решите, стоит ли менять архитектуру платформера с учётом скорости, интеграции, отладки и сопровождения. Если Godot недоступен, запишите прогноз и отметьте измерение как NOT_RUN.</p>
+<h2>6. Подведите итог · 5 минут</h2>
+<p>Назовите одно преимущество и одну цену гибридной архитектуры для платформера. Эта реализация ECS использует словари GDScript и служит для изучения ответственности и порядка систем. Измерение производительности в занятие не входит.</p>
+<p><a href="checkpoints/01-object/project.godot">Исходная сцена</a> · <a href="checkpoints/02-ecs/project.godot">Гибридная сцена</a></p>
+<p>Справка по Godot. <a href="https://docs.godotengine.org/en/stable/classes/class_area2d.html">Area2D</a> · <a href="https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html">Пауза и режимы обработки</a></p>
+<footer>Курс «Архитектура компьютерных игр» · Лекция № 6</footer></main></html>

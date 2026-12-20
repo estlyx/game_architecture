@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparse Set · очередь зверят</title>
+<style>
+:root{color-scheme:light;--background:#fff;--foreground:#172b44;--secondary:#eff3f8;--secondary-foreground:#172b44;--primary:#112d62;--primary-foreground:#fff;--blue:#297ca4;--border:#8698a4}
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:var(--background);color:var(--foreground)}
+main{max-width:760px;margin:auto;padding:20px}
+a{color:var(--primary)}
+.viz-row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;border:1px solid var(--primary);background:var(--background);color:var(--primary);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn-primary{background:var(--primary);color:var(--primary-foreground)}
+.btn:disabled{opacity:.5;cursor:default}
+.table{width:100%;border-collapse:collapse}.table :is(td,th){border-bottom:1px solid var(--border);padding:4px}
+#rollback-demo{margin-top:30px;border-top:1px solid var(--border);padding-top:12px}
+#rollback-demo .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}
+#rollback-demo .cell{display:grid;place-items:center;min-width:0;background:var(--secondary);border-radius:6px;padding:7px 2px;text-align:center}
+#rollback-demo .cell[data-active="false"]{outline:1px dashed var(--border);outline-offset:-1px;background:var(--background)}
+#rollback-demo .cell[data-edge="true"]{border-inline-end:3px solid var(--blue)}
+#rollback-demo .cell small{font-size:.77em}
+</style>
+<main><p><a href="index.html">← К практической работе</a></p>
+<div id="animal-sparse-set">
+  <h2>Очередь зверят и книжка воспитателя</h2>
+  <div class="viz-row ss-controls" aria-label="Операции с очередью">
+    <button class="btn" type="button" data-action="add">Лиса №5 приходит</button>
+    <button class="btn" type="button" data-action="find">Найти №2</button>
+    <button class="btn btn-primary" type="button" data-action="remove">Заяц №2 уходит</button>
+    <button class="btn" type="button" data-action="reset">Начать заново</button>
+  </div>
+  <section aria-label="Плотный массив">
+    <h3>Очередь · <code>dense</code></h3>
+    <div class="ss-queue"></div>
+  </section>
+  <section aria-label="Разреженный индекс">
+    <h3>Книжка · <code>sparse[id]</code></h3>
+    <table class="table table-sm">
+      <thead><tr><th scope="row">Страница / ID</th><th scope="col">2</th><th scope="col">4</th><th scope="col">5</th><th scope="col">7</th></tr></thead>
+      <tbody><tr><th scope="row">Индекс в очереди</th><td data-id="2">1</td><td data-id="4">0</td><td data-id="5">—</td><td data-id="7">2</td></tr></tbody>
+    </table>
+  </section>
+  <div class="ss-operation" aria-live="polite">
+    <strong class="ss-result">Заяц №2 стоит по индексу 1.</strong>
+    <span class="ss-detail">Индексы очереди начинаются с нуля.</span>
+  </div>
+</div>
+<style>
+#animal-sparse-set{display:grid;gap:14px;color:var(--foreground)}
+#animal-sparse-set section{display:grid;gap:6px;min-width:0}
+#animal-sparse-set code{font-size:.92em}
+#animal-sparse-set .ss-queue{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#animal-sparse-set .ss-slot{min-width:0;display:grid;justify-items:center;gap:2px;padding:8px 1px;border-radius:6px;background:var(--secondary);color:var(--secondary-foreground)}
+#animal-sparse-set .ss-slot[data-empty="true"]{background:transparent;outline:1px dashed var(--border);outline-offset:-1px}
+#animal-sparse-set .ss-slot[data-hot="true"],#animal-sparse-set td[data-hot="true"]{background:color-mix(in srgb,var(--viz-series-1,var(--blue)) 26%,var(--background));color:var(--foreground)}
+#animal-sparse-set .ss-slot small{font-variant-numeric:tabular-nums}
+#animal-sparse-set td,#animal-sparse-set th:not(:first-child){text-align:center}
+#animal-sparse-set .ss-emoji{font-size:clamp(19px,4vw,27px);line-height:1.15}
+#animal-sparse-set .ss-operation{display:grid;gap:3px;min-height:3em}
+#animal-sparse-set .ss-slot b{font-size:clamp(11px,2.4vw,14px)}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('animal-sparse-set');
+  const queue = root.querySelector('.ss-queue');
+  const result = root.querySelector('.ss-result');
+  const detail = root.querySelector('.ss-detail');
+  const add = root.querySelector('[data-action="add"]');
+  const look = root.querySelectorAll('[data-id]');
+  const names = {2: ['🐰', 'Заяц'], 4: ['🐻', 'Медведь'], 5: ['🦊', 'Лиса'], 7: ['🐱', 'Кот']};
+  let dense;
+  let sparse;
+
+  function reset() {
+    dense = [4, 2, 7];
+    sparse = new Map([[4, 0], [2, 1], [7, 2]]);
+  }
+
+  function draw(ids = [], indices = []) {
+    queue.replaceChildren();
+    for (let index = 0; index < 4; index += 1) {
+      const id = dense[index];
+      const slot = document.createElement('div');
+      const indexLabel = document.createElement('small');
+      const glyph = document.createElement('span');
+      const animal = document.createElement('b');
+      slot.className = 'ss-slot';
+      slot.dataset.empty = String(id === undefined);
+      slot.dataset.hot = String(indices.includes(index));
+      indexLabel.textContent = `индекс ${index}`;
+      glyph.className = 'ss-emoji';
+      glyph.setAttribute('aria-hidden', 'true');
+      glyph.textContent = names[id]?.[0] ?? '·';
+      animal.textContent = id === undefined ? 'пусто' : `${names[id][1]} №${id}`;
+      slot.append(indexLabel, glyph, animal);
+      queue.append(slot);
+    }
+    for (const cell of look) {
+      const id = Number(cell.dataset.id);
+      cell.textContent = sparse.get(id) ?? '—';
+      cell.dataset.hot = String(ids.includes(id));
+    }
+    add.disabled = sparse.has(5);
+  }
+
+  root.querySelector('.ss-controls').addEventListener('click', (click) => {
+    const action = click.target.closest('button')?.dataset.action;
+    if (action === 'add' && !sparse.has(5)) {
+      const index = dense.length;
+      dense.push(5);
+      sparse.set(5, index);
+      result.textContent = `Лиса №5 встаёт в хвост, индекс ${index}.`;
+      detail.textContent = `Книжка: sparse[5] ← ${index}.`;
+      draw([5], [index]);
+    } else if (action === 'find') {
+      const index = sparse.get(2);
+      result.textContent = index === undefined ? 'Зайца №2 в очереди нет.' : `Заяц №2 в очереди, индекс ${index}.`;
+      detail.textContent = `Открыли страницу №2: sparse[2] → ${index ?? 'прочерк'}.`;
+      draw([2], index === undefined ? [] : [index]);
+    } else if (action === 'remove') {
+      const index = sparse.get(2);
+      if (index === undefined) {
+        result.textContent = 'Заяц №2 уже ушёл.';
+        detail.textContent = 'Очередь не меняется.';
+        draw([2]);
+        return;
+      }
+      const lastIndex = dense.length - 1;
+      const moved = dense[lastIndex];
+      if (index !== lastIndex) {
+        dense[index] = moved;
+        sparse.set(moved, index);
+      }
+      dense.pop();
+      sparse.delete(2);
+      result.textContent = `${names[moved][1]} №${moved} переходит с индекса ${lastIndex} на индекс ${index}.`;
+      detail.textContent = `Книжка: sparse[${moved}] ← ${index}, sparse[2] ← прочерк. Хвост укорочен.`;
+      draw([2, moved], [index, lastIndex]);
+    } else if (action === 'reset') {
+      reset();
+      result.textContent = 'Заяц №2 стоит по индексу 1.';
+      detail.textContent = 'Индексы очереди начинаются с нуля.';
+      draw();
+    }
+  });
+  reset();
+  draw();
+})();
+</script>
+<section id="rollback-demo">
+  <h2>Откат по границе</h2>
+  <div class="viz-row">
+    <button class="btn" type="button" data-do="mark">Запомнить размер</button>
+    <button class="btn" type="button" data-do="rabbit">Заяц уходит</button>
+    <button class="btn" type="button" data-do="cat">Кот уходит</button>
+    <button class="btn btn-primary" type="button" data-do="restore">Вернуть границу</button>
+    <button class="btn" type="button" data-do="reset">Начать заново</button>
+  </div>
+  <div class="row" aria-label="Полный массив с активным префиксом"></div>
+  <p class="result" aria-live="polite"></p>
+</section>
+<script>
+(() => {
+  const panel = document.getElementById('rollback-demo');
+  const row = panel.querySelector('.row');
+  const result = panel.querySelector('.result');
+  const names = {2:'🐰 Заяц №2',4:'🐻 Медведь №4',5:'🦊 Лиса №5',7:'🐱 Кот №7'};
+  let dense, sparse, size, mark, message;
+  function reset() {
+    dense = [4,2,7,5];
+    sparse = new Map(dense.map((id,i)=>[id,i]));
+    size = dense.length;
+    mark = null;
+    message = 'Все зверята активны.';
+  }
+  function draw() {
+    row.replaceChildren();
+    dense.forEach((id,index) => {
+      const cell = document.createElement('span');
+      const label = document.createElement('strong');
+      const state = document.createElement('small');
+      cell.className = 'cell';
+      cell.dataset.active = String(index < size);
+      cell.dataset.edge = String(index === size - 1);
+      label.textContent = names[id];
+      state.textContent = index < size ? 'активен' : 'в хвосте';
+      cell.append(label,state);
+      row.append(cell);
+    });
+    result.textContent = `${message} Размер: ${size}. Отметка: ${mark ?? '—'}.`;
+    panel.querySelector('[data-do="rabbit"]').disabled = sparse.get(2) >= size;
+    panel.querySelector('[data-do="cat"]').disabled = sparse.get(7) >= size;
+    panel.querySelector('[data-do="restore"]').disabled = mark === null;
+  }
+  panel.querySelector('.viz-row').addEventListener('click', event => {
+    const action = event.target.closest('button')?.dataset.do;
+    if (action === 'mark') {
+      mark = size;
+      message = 'Запомнили только размер.';
+    } else if (action === 'restore' && mark !== null) {
+      size = mark;
+      mark = null;
+      message = 'Размер восстановлен. Порядок в массиве не менялся.';
+    } else if (action === 'rabbit' || action === 'cat') {
+      const id = action === 'rabbit' ? 2 : 7;
+      const index = sparse.get(id);
+      if (index >= size) return;
+      const last = size - 1;
+      const moved = dense[last];
+      [dense[index],dense[last]] = [moved,id];
+      sparse.set(moved,index);
+      sparse.set(id,last);
+      size -= 1;
+      message = `№${id} остался в массиве за активной границей.`;
+    } else if (action === 'reset') {
+      reset();
+    } else {
+      return;
+    }
+    draw();
+  });
+  reset();
+  draw();
+})();
+</script>
+</main></html>

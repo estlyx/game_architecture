@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трава · демонстрация</title>
+<style>
+:root{color-scheme:light;--background:#fff;--foreground:#172b44;--secondary:#f3f6f7;--secondary-foreground:#172b44;--primary:#112d62;--primary-foreground:#fff;--green:#509666;--blue:#297ca4;--orange:#df9a36;--border:#8698a4}
+body{margin:0;font:17px/1.5 system-ui,sans-serif;background:var(--background);color:var(--foreground)}
+main{max-width:760px;margin:auto;padding:20px}
+a{color:var(--primary)}
+.viz-row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;border:1px solid var(--primary);background:var(--background);color:var(--primary);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn-primary{background:var(--primary);color:var(--primary-foreground)}
+.btn:disabled{opacity:.5;cursor:default}
+</style><main><p><a href="index.html">← К практической работе</a></p>
+<div id="grass-ecs-demo">
+  <h2>Примятая и срезанная трава</h2>
+  <div class="viz-row grass-controls" aria-label="Действия игрока">
+    <button class="btn btn-primary" type="button" data-action="walk">Шаг вправо</button>
+    <button class="btn" type="button" data-action="swing">Взмах в сторону</button>
+    <button class="btn" type="button" data-action="restart">Сбросить поле</button>
+  </div>
+  <div class="grass-grid" role="img" aria-label="Поле из трёх чанков"></div>
+  <div class="grass-legend">
+    <span><b data-key="0">↑</b> Обычная</span><span><b data-key="1">↘</b> Примятая</span>
+    <span><b data-key="2">━</b> Срезана</span><span><b data-key="3">●</b> Игрок</span>
+  </div>
+  <div class="grass-reading" aria-live="polite">
+    <strong class="grass-event"></strong>
+    <span class="grass-count"></span>
+  </div>
+</div>
+<style>
+#grass-ecs-demo {display:grid;gap:12px;color:var(--foreground)}
+#grass-ecs-demo .grass-grid {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+#grass-ecs-demo .grass-cell {display:grid;place-items:center;min-height:24px;aspect-ratio:1.55;border-radius:3px;background:var(--secondary);color:var(--secondary-foreground);font-weight:600}
+#grass-ecs-demo .grass-cell:nth-child(4n) {border-inline-end:2px solid var(--border)}
+#grass-ecs-demo :is(.grass-cell,.grass-legend b)[data-key="0"] {background:color-mix(in srgb,var(--green) 22%,var(--background));color:var(--foreground)}
+#grass-ecs-demo :is(.grass-cell,.grass-legend b)[data-key="1"] {background:color-mix(in srgb,var(--blue) 34%,var(--background));color:var(--foreground)}
+#grass-ecs-demo :is(.grass-cell,.grass-legend b)[data-key="2"] {background:color-mix(in srgb,var(--orange) 37%,var(--background));color:var(--foreground)}
+#grass-ecs-demo :is(.grass-cell,.grass-legend b)[data-key="3"] {background:var(--primary);color:var(--primary-foreground)}
+#grass-ecs-demo .grass-legend {display:flex;flex-wrap:wrap;gap:6px 12px}
+#grass-ecs-demo .grass-legend b {display:inline-grid;place-items:center;min-width:1.5em;border-radius:3px}
+#grass-ecs-demo .grass-reading {display:grid;gap:3px;padding-block:4px}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('grass-ecs-demo');
+  const field = root.querySelector('.grass-grid');
+  const event = root.querySelector('.grass-event');
+  const count = root.querySelector('.grass-count');
+  const walk = root.querySelector('[data-action="walk"]');
+  const width = 12;
+  const height = 5;
+  const playerRow = 3;
+  const start = 2;
+  const ground = new Set();
+  const cells = [];
+  const symbols = ['↑', '↘', '━', '●'];
+  let x = start;
+  let message = 'Положение игрока → изгиб вокруг ног';
+  for (let i = 0; i < width * height; i += 1) {
+    const cell = document.createElement('span');
+    cell.className = 'grass-cell';
+    cell.setAttribute('aria-hidden', 'true');
+    field.append(cell);
+    cells.push(cell);
+  }
+  function draw() {
+    const dirtyChunks = new Set();
+    let bent = 0;
+    for (const id of ground) dirtyChunks.add(Math.floor((id % width) / 4));
+    cells.forEach((cell, id) => {
+      const col = id % width;
+      const row = Math.floor(id / width);
+      const near = Math.abs(x - col) + Math.abs(playerRow - row) <= 1;
+      const cut = ground.has(id);
+      const player = col === x && row === playerRow;
+      if (near && !cut && !player) bent += 1;
+      const state = player ? 3 : cut ? 2 : near ? 1 : 0;
+      cell.dataset.key = state;
+      cell.textContent = symbols[state];
+    });
+    event.textContent = message;
+    count.textContent = `Примятая трава рядом с игроком · ${bent}  |  Записи о срезе · ${ground.size}  |  Чанки со срезом · ${dirtyChunks.size}`;
+    field.setAttribute('aria-label', `Игрок в колонке ${x + 1}. Срезанных ячеек ${ground.size}. Каждый чанк шириной четыре колонки.`);
+    walk.disabled = x >= width - 2;
+  }
+  root.querySelector('.grass-controls').addEventListener('click', (click) => {
+    const action = click.target.closest('button')?.dataset.action;
+    if (action === 'walk') {
+      if (x >= width - 2) return;
+      x += 2;
+      message = 'Новая позиция → новый изгиб. Записи о срезе сохранены';
+    } else if (action === 'swing') {
+      let changed = 0;
+      for (const [col, row] of [[x - 1, 2], [x, 1], [x, 2], [x + 1, 2], [x + 1, 1]]) {
+        const id = row * width + col;
+        if (!ground.has(id)) changed += 1;
+        ground.add(id);
+      }
+      message = `След взмаха → новые записи о срезе · ${changed}`;
+    } else if (action === 'restart') {
+      x = start;
+      ground.clear();
+      message = 'Положение игрока → изгиб вокруг ног';
+    } else {
+      return;
+    }
+    draw();
+  });
+  draw();
+})();
+</script>
+
+</main></html>

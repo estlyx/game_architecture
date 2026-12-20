@@ -1,0 +1,18 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS: main scene loads
+PASS: starts at zero
+PASS: actual contact: ordinary coin gives +1 and leaves
+PASS: actual contact: valuable coin gives +5; total 6
+PASS: one second of play consumes part of the timer
+PASS: P action pauses simulation
+PASS: timer survives five seconds of paused headless frames
+PASS: P action resumes simulation
+PASS: coin not removed early after resume
+PASS: expiration removes coin without scoring
+PASS: R action restores initial state
+PASS: exact deadline: contact first still awards zero
+PASS: exact deadline: expiration first still awards zero
+PASS: after deadline: zero
+PASS: one step before deadline: exactly one point despite duplicate
+RESULT: PASS

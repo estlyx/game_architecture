@@ -1,0 +1,53 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Самостоятельная работа. Контакты и награды в ECS</title><style>*{box-sizing:border-box}
+body{margin:0;overflow-wrap:anywhere}
+img{max-width:100%;height:auto}
+.table,.diagram{overflow-x:auto}
+@media print{h1,h2{break-after:avoid}figure,img,tr{break-inside:avoid}.table,.diagram{overflow:visible}}
+
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 system-ui,sans-serif;color:#172d45;background:#f2f5f9}
+main{max-width:980px;margin:auto;background:white;padding:clamp(18px,4vw,48px)}
+header{border-top:8px solid #174578;padding-top:20px}
+h1,h2{color:#174578;line-height:1.2}
+h2{margin-top:38px}
+a{color:#174578}
+svg{width:100%;min-width:560px;background:#edf3f9;border-radius:8px;font:18px system-ui}
+.diagram{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+td,th{padding:10px;border-bottom:1px solid #cbd6e2;text-align:left;vertical-align:top}
+.note{background:#edf3f9;padding:16px;border-left:4px solid #174578}
+footer{margin-top:40px;color:#52677b}
+
+main img{display:block;width:min(100%,680px);margin:24px auto}
+code{font:0.91em/1.5 monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#edf3f9}
+.download{display:inline-block;background:#174578;color:white;border-radius:4px;padding:10px 18px;text-decoration:none}
+@media print{body{background:white}main{padding:0}pre,table{break-inside:avoid}}
+</style><main><header><small>НИУ ВШЭ · Архитектура компьютерных игр · Лекция 06</small><h1>Самостоятельная работа. Контакты и награды в ECS</h1><p>Godot 4 · стартовый проект и тесты · v1.2</p></header>
+<h2>Задача</h2>
+<p>Завершите систему подбора в <code>starter/ecs/coin_world.gd</code>. Работайте в копии <code>starter/</code>; исходную копию оставьте для восстановления. Стартовый проект открывает знакомый платформер. Движение и истечение срока уже работают. Начисление очков на старте отключено заглушкой.</p>
+<h2>Требуемое поведение</h2>
+<ul><li>Сначала отрабатывает истечение срока. При <code>now &gt;= deadline</code> контакт не приносит очков.</li>
+<li>Контакт с живым ID начисляет <code>ScoringRule.reward(nominal)</code> один раз, даже если этот ID повторён в очереди или вновь передан на следующем шаге.</li>
+<li>Игнорируйте неизвестные ID. Разные действительные монетки в одной очереди дают сумму наград. После подбора удалите компоненты собранной сущности.</li>
+<li>Сохраните границу архитектуры. Godot даёт контакты и отображает результат. Правило подбора выполняется в ECS, а существующие Session и HUD получают итог.</li></ul>
+<h2>Новый сценарий. Монетка с блокировкой подбора</h2>
+<p>Присутствие ID в <code>pickup_locks</code> означает, что монетка временно недоступна для подбора. Другой механизм может установить блокировку и позже снять её. Тест управляет компонентом напрямую. Новые кнопка, спрайт или обработчик в сцене для этого задания не нужны.</p>
+<p>Контакт с заблокированной монеткой оставляет её и её компоненты в мире, а доступные монетки из той же очереди подбираются как обычно. После снятия блокировки требуется новый контакт. Он даёт одну награду, даже если его ID повторяется. Срок жизни продолжает действовать независимо от блокировки.</p>
+<h2>Как проверить</h2>
+<p>Из корня архива укажите путь к своей копии проекта вместо <code>starter</code>. Подставьте путь к исполняемому файлу Godot, если его нет в PATH.</p>
+<pre><code>godot --headless --path starter --editor --import
+godot --headless --path starter --script res://tests/verify.gd
+godot --path starter</code></pre>
+<p>На старте тесты движения и истечения срока должны проходить. Тесты награды, удаления собранных монеток, обновления HUD и сценария с блокировкой должны показывать FAIL до выполнения задания. Проверка HUD подаёт сигнал Area2D напрямую, без имитации физического перекрытия. После правок ждём все PASS и код выхода 0. Проверьте вручную HUD и паузу: когда нажата P, часы не должны расходовать срок жизни монетки.</p>
+<h2>Что сдать</h2>
+<p>ZIP изменённого проекта без кеша <code>.godot/</code>, отчёт по <a href="submission-template.md">шаблону</a> и фактический вывод тестов. При невыполненном запуске укажите <code>NOT_RUN</code> и причину. Приложите краткую схему от контакта до HUD и объясните роль порядка систем.</p>
+<h2>Критерии · 100 баллов</h2>
+<table><thead><tr><th>Критерий</th><th>Баллы</th></tr></thead><tbody>
+<tr><td>Ровно одна награда за ID, корректная сумма для разных ID, обработка неизвестного ID и сценарий блокировки со смешанной очередью</td><td>30</td></tr>
+<tr><td>Истечение срока на границе и корректное удаление компонентов</td><td>25</td></tr>
+<tr><td>Разделение ответственности между Godot, ECS, Session и HUD</td><td>20</td></tr>
+<tr><td>Фактические результаты автотестов и ручной проверки паузы и счёта</td><td>15</td></tr>
+<tr><td>Схема, обоснование порядка и объяснение одного ограничения реализации</td><td>10</td></tr>
+</tbody></table>
+<p>Баллы за работоспособность подтверждаются выполненными проверками. Корректная схема и обоснование оцениваются отдельно.</p>
+<footer>Курс «Архитектура компьютерных игр» · Лекция № 6</footer></main></html>

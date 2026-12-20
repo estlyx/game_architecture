@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/coin.tscn" id="1_coin"]
+[ext_resource type="Script" path="res://scripts/coin_lifetime.gd" id="2_lifetime"]
+
+[node name="TimedCoin" instance=ExtResource("1_coin")]
+modulate = Color(0.57, 1, 0.52, 1)
+
+[node name="Lifetime" type="Node" parent="."]
+script = ExtResource("2_lifetime")

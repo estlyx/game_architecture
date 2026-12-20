@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS: static: no contact means zero
+PASS: static: visual and collision align
+PASS: static: physics contact counts once
+PASS: static: coin removed
+PASS: static: no additional point
+PASS: sprite-only: no contact means zero
+PASS: sprite-only: visual moved
+PASS: sprite-only: collision stayed at start
+PASS: sprite-only: visible coin position does not collect
+PASS: sprite-only: physics contact counts once
+PASS: sprite-only: coin removed
+PASS: sprite-only: no additional point
+PASS: moving-root: no contact means zero
+PASS: moving-root: visual moved
+PASS: moving-root: visual and collision align
+PASS: moving-root: physics contact counts once
+PASS: moving-root: coin removed
+PASS: moving-root: no additional point
+PASS: two handler calls before deletion: exactly one point
